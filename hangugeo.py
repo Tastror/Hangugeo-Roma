@@ -1,8 +1,6 @@
 import json
 import pathlib
-from functools import reduce
-
-hangugeo_dict = {}
+import sys
 
 start = (
     "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
@@ -21,10 +19,6 @@ end = (
 
 
 def divide(single_korean) -> dict:
-    global hangugeo_dict
-    if hangugeo_dict is not None:
-        with open("hangugeo.json", 'r') as hangugeo:
-            hangugeo_dict = json.load(hangugeo)
     value = ord(single_korean)
     part_1 = (value - 44032) // 588
     part_2 = (value - 44032 - part_1 * 588) // 28
@@ -37,39 +31,53 @@ def divide(single_korean) -> dict:
     }
 
 
+def _reading(rule, word_start):
+    if isinstance(rule, list):
+        return rule[0] if word_start else rule[1]
+    return rule
+
+
 def roma(korean, use_separate) -> dict:
-    global hangugeo_dict
-    if hangugeo_dict is not None:
-        with open("hangugeo.json", 'r') as hangugeo:
-            hangugeo_dict = json.load(hangugeo)
+    rules_path = pathlib.Path("hangugeo.json")
+    if getattr(sys, "frozen", False):
+        rules_path = pathlib.Path(sys.executable).with_name(rules_path.name)
+    if not rules_path.is_file():
+        rules_path = pathlib.Path(__file__).with_name(rules_path.name)
+    with rules_path.open(encoding="utf-8") as rules_file:
+        rules = json.load(rules_file)
+
+    if isinstance(use_separate, str):
+        separator = use_separate if use_separate in ("'", "-") else ""
+    else:
+        separator = "'" if use_separate else ""
+
     res = []
-    last, now = False, False
-    for mem in korean:
-        if 44032 <= ord(mem) <= 55215:
-            single_res = divide(mem)["res"]
-            res.append(
-                hangugeo_dict["start"][single_res[0]] +
-                hangugeo_dict["mid"][single_res[1]] +
-                hangugeo_dict["end"][single_res[2]]
+    word_start = True
+    for char in korean:
+        if "가" <= char <= "힣":
+            initial, vowel, final = divide(char)["res"]
+            onset = _reading(rules["start"][initial], word_start)
+            sound = (
+                onset
+                + _reading(rules["mid"][vowel], word_start and not onset)
+                + _reading(rules["end"][final], False)
             )
-            now = True
-        elif mem in start and mem != "ㅇ":
-            res.append(hangugeo_dict["start"][mem])
-            now = True
-        elif mem in mid:
-            res.append(hangugeo_dict["mid"][mem])
-            now = True
-        elif mem in end and mem != " ":
-            res.append(hangugeo_dict["end"][mem])
-            now = True
+        elif char in start and char != "ㅇ":
+            sound = _reading(rules["start"][char], word_start)
+        elif char in mid:
+            sound = _reading(rules["mid"][char], word_start)
+        elif char in end and char != " ":
+            sound = _reading(rules["end"][char], word_start)
         else:
-            res.append(mem)
-            now = False
-        if use_separate and last and now:
-            res.insert(-1, "'")
-        last = now
+            res.append(char)
+            word_start = True
+            continue
+        if separator and not word_start:
+            res.append(separator)
+        res.append(sound)
+        word_start = False
     return {
-        "res_str": reduce(lambda x, y: x + y, res, ""),
+        "res_str": "".join(res),
         "res": res,
     }
 

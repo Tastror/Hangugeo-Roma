@@ -8,6 +8,17 @@ A lightweight GUI application that **transliterates Hangul into Roman script**, 
 
 Download the latest release, open the binary file `hangugeo-roma.exe`, enter Hangul on the left and you'll see the output on the right.
 
+## Demo
+
+| Hangul | No separator | Apostrophe | Hyphen |
+| --- | --- | --- | --- |
+| 고기 | ḳogi | ḳo'gi | ḳo-gi |
+| 다듬다 | ṭadeumda | ṭa'deum'da | ṭa-deum-da |
+| 비빔밥 | p̣ibimbab | p̣i'bim'bab | p̣i-bim-bab |
+| 자주 | q̣aju | q̣a'ju | q̣a-ju |
+
+Compare the [full Hangul sample](demo/1kwa.txt) with its [romanization using apostrophes](demo/1kwa_out.txt).
+
 ## Feature
 
 You can change the transliteration rules in [hangugeo.json](hangugeo.json).
